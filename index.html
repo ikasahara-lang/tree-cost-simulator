@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>樹木管理費シミュレーター</title>
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <header class="app-header">
+      <div class="header-copy">
+        <p class="eyebrow">Tree Management Cost Simulator</p>
+        <h1>樹木管理費シミュレーター</h1>
+        <p>
+          間引き伐採、強剪定、植栽による本数と管理費、累計費用の変化を比較します。
+        </p>
+      </div>
+      <div class="header-metrics" aria-label="主要指標">
+        <div>
+          <span>回収年</span>
+          <strong id="paybackMetric">-</strong>
+        </div>
+        <div>
+          <span>累計削減</span>
+          <strong id="savingMetric">-</strong>
+        </div>
+        <div>
+          <span>初年度差額</span>
+          <strong id="initialMetric">-</strong>
+        </div>
+      </div>
+    </header>
+
+    <main class="app-shell">
+      <aside class="control-panel" aria-label="試算条件">
+        <div class="panel-heading">
+          <h2>試算条件</h2>
+          <button id="resetButton" class="icon-button" type="button" title="初期値に戻す" aria-label="初期値に戻す">
+            ↺
+          </button>
+        </div>
+
+        <section class="control-group">
+          <h3>現状</h3>
+          <label>
+            <span>樹木本数</span>
+            <input data-field="treeCount" type="number" min="1" step="1" />
+          </label>
+          <label>
+            <span>年間管理費 / 本</span>
+            <input data-field="annualCostPerTree" type="number" min="0" step="1000" />
+          </label>
+          <label>
+            <span>管理費上昇率 / 年</span>
+            <div class="range-row">
+              <input data-field="annualInflation" type="range" min="0" max="8" step="0.1" />
+              <output data-output="annualInflation"></output>
+            </div>
+          </label>
+        </section>
+
+        <section class="control-group">
+          <h3>間引き伐採</h3>
+          <div id="removalEvents" class="event-list"></div>
+          <button id="addRemovalEvent" class="add-button" type="button">＋ 伐採を追加</button>
+        </section>
+
+        <section class="control-group">
+          <h3>強剪定</h3>
+          <div id="pruneEvents" class="event-list"></div>
+          <button id="addPruneEvent" class="add-button" type="button">＋ 強剪定を追加</button>
+        </section>
+
+        <section class="control-group">
+          <h3>植栽</h3>
+          <div id="plantingEvents" class="event-list"></div>
+          <button id="addPlantingEvent" class="add-button" type="button">＋ 植栽を追加</button>
+        </section>
+
+        <section class="control-group">
+          <h3>期間</h3>
+          <label>
+            <span>シミュレーション年数</span>
+            <div class="range-row">
+              <input data-field="years" type="range" min="3" max="30" step="1" />
+              <output data-output="years"></output>
+            </div>
+          </label>
+        </section>
+      </aside>
+
+      <section class="workspace">
+        <section class="summary-strip" aria-label="試算サマリー">
+          <article>
+            <span>現状維持累計</span>
+            <strong id="baselineTotal">-</strong>
+          </article>
+          <article>
+            <span>改善案累計</span>
+            <strong id="planTotal">-</strong>
+          </article>
+          <article>
+            <span>年間管理費差額</span>
+            <strong id="annualSaving">-</strong>
+          </article>
+          <article>
+            <span>期末本数</span>
+            <strong id="remainingTrees">-</strong>
+          </article>
+        </section>
+
+        <section class="charts-grid">
+          <article class="chart-panel wide">
+            <div class="chart-title">
+              <div>
+                <h2>累計費用比較</h2>
+                <p>現状維持と改善案の累計費用を比較</p>
+              </div>
+              <span id="breakEvenLabel"></span>
+            </div>
+            <canvas id="cumulativeChart" width="1100" height="440"></canvas>
+          </article>
+
+          <article class="chart-panel">
+            <div class="chart-title">
+              <div>
+                <h2>年間費用</h2>
+                <p>各年に入れた伐採・剪定・植栽費と管理費</p>
+              </div>
+            </div>
+            <canvas id="annualChart" width="680" height="380"></canvas>
+          </article>
+
+          <article class="chart-panel">
+            <div class="chart-title">
+              <div>
+                <h2>管理対象量</h2>
+                <p>伐採・植栽後の本数と強剪定効果を反映した管理負荷</p>
+              </div>
+            </div>
+            <canvas id="loadChart" width="680" height="380"></canvas>
+          </article>
+        </section>
+
+        <section class="insight-panel">
+          <h2>読み取り</h2>
+          <p id="insightText"></p>
+          <div class="scenario-table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>シナリオ</th>
+                  <th>初年度</th>
+                  <th>5年累計</th>
+                  <th>10年累計</th>
+                  <th>期間累計</th>
+                </tr>
+              </thead>
+              <tbody id="scenarioRows"></tbody>
+            </table>
+          </div>
+        </section>
+      </section>
+    </main>
+    <div id="chartTooltip" class="chart-tooltip" role="status" aria-live="polite"></div>
+
+    <script src="./app.js"></script>
+  </body>
+</html>
