@@ -6,156 +6,240 @@
     <title>樹木管理費シミュレーター</title>
     <link rel="stylesheet" href="./styles.css" />
   </head>
-  <body>
+  <body class="settings-mode">
     <header class="app-header">
       <div class="header-copy">
-        <p class="eyebrow">Tree Management Cost Simulator</p>
-        <h1>樹木管理費シミュレーター</h1>
-        <p>
-          間引き伐採、強剪定、植栽による本数と管理費、累計費用の変化を比較します。
-        </p>
+        <img class="brand-logo" src="./assets/toshilogo.png" alt="TOSHI LANDSCAPE" />
+        <div>
+          <h1><span>樹木管理費</span><span>シミュレーター</span></h1>
+        </div>
       </div>
       <div class="header-metrics" aria-label="主要指標">
-        <div>
-          <span>回収年</span>
-          <strong id="paybackMetric">-</strong>
-        </div>
-        <div>
-          <span>累計削減</span>
-          <strong id="savingMetric">-</strong>
-        </div>
-        <div>
-          <span>初年度差額</span>
-          <strong id="initialMetric">-</strong>
-        </div>
+        <div><span>最安パターン</span><strong id="bestPatternMetric">-</strong></div>
+        <div><span>最安累計</span><strong id="bestTotalMetric">-</strong></div>
+        <div><span>期間累計の最大差</span><strong id="spreadMetric">-</strong></div>
+        <div><span>損益分岐（最短）</span><strong id="breakEvenMetric">-</strong></div>
       </div>
     </header>
 
+    <nav class="workflow-bar" aria-label="画面切り替え">
+      <div class="workflow-tabs" role="tablist">
+        <button id="showSettingsButton" class="workflow-tab active" type="button" role="tab" aria-selected="true">1. 条件設定</button>
+        <button id="showResultsButton" class="workflow-tab" type="button" role="tab" aria-selected="false" disabled>2. 試算結果</button>
+      </div>
+      <span id="saveStatus" class="save-status" role="status">未保存</span>
+    </nav>
+
     <main class="app-shell">
-      <aside class="control-panel" aria-label="試算条件">
-        <div class="panel-heading">
-          <h2>試算条件</h2>
-          <button id="resetButton" class="icon-button" type="button" title="初期値に戻す" aria-label="初期値に戻す">
-            ↺
-          </button>
+      <section id="settingsView" class="view-section" aria-label="条件設定">
+        <section class="control-panel" aria-label="試算条件">
+          <div class="panel-heading">
+            <div>
+              <h2>試算条件</h2>
+              <p>対象樹木を登録してから、比較したい作業パターンを入力します。</p>
+            </div>
+            <button id="resetButton" class="icon-button" type="button" title="初期値に戻す" aria-label="初期値に戻す">↺</button>
+          </div>
+
+          <div class="settings-grid">
+            <section class="control-group span-all target-group">
+              <div class="section-heading-row">
+                <div>
+                  <h3>1. 対象樹木</h3>
+                  <p class="section-note">ここで設定した本数が、剪定できる上限と、伐採・植栽後の管理本数の基準になります。</p>
+                </div>
+                <button id="addManagementGroup" class="add-button inline-add" type="button">＋ 対象樹木を追加</button>
+              </div>
+              <div id="managementGroups" class="event-list management-list"></div>
+            </section>
+
+            <section class="control-group span-all">
+              <div class="section-heading-row">
+                <div>
+                  <h3>2. 比較パターン</h3>
+                  <p class="section-note">編集するパターンを選択します。対象樹木は全パターン共通です。</p>
+                </div>
+                <div class="pattern-actions">
+                  <button id="addPattern" class="add-button" type="button">＋ パターンを追加</button>
+                  <button id="deletePattern" class="delete-pattern-button" type="button">選択中を削除</button>
+                </div>
+              </div>
+              <div id="patternTabs" class="pattern-tabs" role="tablist" aria-label="編集する比較パターン"></div>
+              <label class="pattern-name-field">
+                <span>パターン名</span>
+                <input id="patternName" data-pattern-name type="text" />
+              </label>
+            </section>
+
+            <section class="control-group">
+              <div class="section-heading-row compact-heading">
+                <h3>3. 剪定</h3>
+                <button id="addRegularPruneEvent" class="add-button inline-add" type="button">＋ 剪定を追加</button>
+              </div>
+              <div id="regularPruneEvents" class="event-list"></div>
+            </section>
+
+            <section class="control-group">
+              <div class="section-heading-row compact-heading">
+                <h3>4. 強剪定</h3>
+                <button id="addStrongPruneEvent" class="add-button inline-add" type="button">＋ 強剪定を追加</button>
+              </div>
+              <div id="strongPruneEvents" class="event-list"></div>
+            </section>
+
+            <section class="control-group">
+              <div class="section-heading-row compact-heading">
+                <h3>5. 伐採</h3>
+                <button id="addRemovalEvent" class="add-button inline-add" type="button">＋ 伐採を追加</button>
+              </div>
+              <div id="removalEvents" class="event-list"></div>
+            </section>
+
+            <section class="control-group">
+              <div class="section-heading-row compact-heading">
+                <h3>6. 植栽</h3>
+                <button id="addPlantingEvent" class="add-button inline-add" type="button">＋ 植栽を追加</button>
+              </div>
+              <div id="plantingEvents" class="event-list"></div>
+            </section>
+
+            <section class="control-group span-all period-settings">
+              <h3>7. 共通条件</h3>
+              <label>
+                <span>シミュレーション年数</span>
+                <div class="range-row">
+                  <input data-field="years" type="range" min="3" max="30" step="1" />
+                  <output data-output="years"></output>
+                </div>
+              </label>
+              <label>
+                <span>管理費上昇率 / 年</span>
+                <div class="range-row">
+                  <input data-field="annualInflation" type="range" min="0" max="8" step="0.1" />
+                  <output data-output="annualInflation"></output>
+                </div>
+              </label>
+            </section>
+          </div>
+
+          <div class="settings-footer">
+            <div class="storage-actions" aria-label="データ保存">
+              <button id="saveDataButton" class="utility-button" type="button">保存</button>
+              <button id="loadDataButton" class="utility-button" type="button">保存データを読込</button>
+              <button id="exportDataButton" class="utility-button" type="button">ファイル書出し</button>
+              <label class="utility-button file-button" for="importDataFile">ファイル読込</label>
+              <input id="importDataFile" class="visually-hidden" type="file" accept="application/json,.json" />
+            </div>
+            <button id="calculateButton" class="calculate-button" type="button">計算して結果を見る →</button>
+          </div>
+        </section>
+      </section>
+
+      <section id="resultsView" class="view-section workspace" aria-label="試算結果" hidden>
+        <div class="result-toolbar">
+          <div><h2>試算結果</h2></div>
+          <button id="editConditionsButton" class="utility-button" type="button">← 条件を編集</button>
         </div>
 
-        <section class="control-group">
-          <h3>現状</h3>
-          <label>
-            <span>樹木本数</span>
-            <input data-field="treeCount" type="number" min="1" step="1" />
-          </label>
-          <label>
-            <span>年間管理費 / 本</span>
-            <input data-field="annualCostPerTree" type="number" min="0" step="1000" />
-          </label>
-          <label>
-            <span>管理費上昇率 / 年</span>
-            <div class="range-row">
-              <input data-field="annualInflation" type="range" min="0" max="8" step="0.1" />
-              <output data-output="annualInflation"></output>
+        <section class="comparison-overview" aria-label="比較結果の要点">
+          <div class="overview-lead">
+            <span>比較結果</span>
+            <strong id="comparisonHeadline">-</strong>
+            <small id="comparisonSubline">-</small>
+          </div>
+          <div class="overview-item" hidden>
+            <span>基準案</span>
+            <strong id="baselineOverview">-</strong>
+            <small id="baselineTotalOverview">-</small>
+          </div>
+          <div class="overview-arrow" aria-hidden="true">→</div>
+          <div class="overview-item emphasized">
+            <span>累計費用が最も少ない案</span>
+            <strong id="cheapestOverview">-</strong>
+            <small id="cheapestTotalOverview">-</small>
+          </div>
+          <div class="overview-item result-value">
+            <span>最安案の削減額</span>
+            <strong id="savingOverview">-</strong>
+            <small id="savingBaselineLabel">基準案との累計差</small>
+          </div>
+          <div class="overview-item result-value">
+            <span>最初に基準以下になる年</span>
+            <strong id="breakEvenOverview">-</strong>
+            <small id="breakEvenPatternOverview">-</small>
+          </div>
+        </section>
+
+        <section class="cost-comparison-panel" aria-labelledby="costComparisonTitle">
+          <div class="section-title-row">
+            <div>
+              <h2 id="costComparisonTitle">期間累計費用の比較</h2>
             </div>
-          </label>
-        </section>
-
-        <section class="control-group">
-          <h3>間引き伐採</h3>
-          <div id="removalEvents" class="event-list"></div>
-          <button id="addRemovalEvent" class="add-button" type="button">＋ 伐採を追加</button>
-        </section>
-
-        <section class="control-group">
-          <h3>強剪定</h3>
-          <div id="pruneEvents" class="event-list"></div>
-          <button id="addPruneEvent" class="add-button" type="button">＋ 強剪定を追加</button>
-        </section>
-
-        <section class="control-group">
-          <h3>植栽</h3>
-          <div id="plantingEvents" class="event-list"></div>
-          <button id="addPlantingEvent" class="add-button" type="button">＋ 植栽を追加</button>
-        </section>
-
-        <section class="control-group">
-          <h3>期間</h3>
-          <label>
-            <span>シミュレーション年数</span>
-            <div class="range-row">
-              <input data-field="years" type="range" min="3" max="30" step="1" />
-              <output data-output="years"></output>
-            </div>
-          </label>
-        </section>
-      </aside>
-
-      <section class="workspace">
-        <section class="summary-strip" aria-label="試算サマリー">
-          <article>
-            <span>現状維持累計</span>
-            <strong id="baselineTotal">-</strong>
-          </article>
-          <article>
-            <span>改善案累計</span>
-            <strong id="planTotal">-</strong>
-          </article>
-          <article>
-            <span>年間管理費差額</span>
-            <strong id="annualSaving">-</strong>
-          </article>
-          <article>
-            <span>期末本数</span>
-            <strong id="remainingTrees">-</strong>
-          </article>
+            <p id="rankingContext"></p>
+          </div>
+          <div id="patternSummary" class="summary-strip" aria-label="パターン別の期間累計"></div>
         </section>
 
         <section class="charts-grid">
           <article class="chart-panel wide">
             <div class="chart-title">
-              <div>
-                <h2>累計費用比較</h2>
-                <p>現状維持と改善案の累計費用を比較</p>
-              </div>
-              <span id="breakEvenLabel"></span>
+              <div><h2>累計費用の推移</h2><p>初年度から各年末までの費用合計</p></div>
+              <span id="comparisonLabel"></span>
             </div>
+            <div id="patternLegend" class="pattern-legend" aria-label="グラフの凡例"></div>
             <canvas id="cumulativeChart" width="1100" height="440"></canvas>
           </article>
 
           <article class="chart-panel">
             <div class="chart-title">
-              <div>
-                <h2>年間費用</h2>
-                <p>各年に入れた伐採・剪定・植栽費と管理費</p>
-              </div>
+              <div><h2>年間費用の比較</h2><p>剪定・強剪定・伐採・植栽の年間合計</p></div>
             </div>
+            <div id="annualLegend" class="pattern-legend" aria-label="年間費用グラフの凡例"></div>
             <canvas id="annualChart" width="680" height="380"></canvas>
           </article>
 
           <article class="chart-panel">
             <div class="chart-title">
-              <div>
-                <h2>管理対象量</h2>
-                <p>伐採・植栽後の本数と強剪定効果を反映した管理負荷</p>
-              </div>
+              <div><h2>管理本数の推移</h2><p>伐採で減り、植栽で増えた管理対象本数</p></div>
             </div>
+            <div id="loadLegend" class="pattern-legend" aria-label="管理本数グラフの凡例"></div>
             <canvas id="loadChart" width="680" height="380"></canvas>
           </article>
         </section>
 
+        <section class="insight-panel annual-comparison-panel">
+          <div class="insight-heading">
+            <div><h2>単年費用比較</h2><p>対象期間の各年について、パターン別の年間費用と最大・最小の差額を表示します。</p></div>
+          </div>
+          <div class="scenario-table-wrap">
+            <table id="annualComparisonTable">
+              <thead id="annualComparisonHead"></thead>
+              <tbody id="annualComparisonRows"></tbody>
+            </table>
+          </div>
+        </section>
+
         <section class="insight-panel">
-          <h2>読み取り</h2>
+          <div class="insight-heading">
+            <h2>選択中パターンの内訳</h2>
+            <strong id="selectedPatternLabel"></strong>
+          </div>
           <p id="insightText"></p>
           <div class="scenario-table-wrap">
             <table>
-              <thead>
-                <tr>
-                  <th>シナリオ</th>
-                  <th>初年度</th>
-                  <th>5年累計</th>
-                  <th>10年累計</th>
-                  <th>期間累計</th>
-                </tr>
-              </thead>
+              <thead><tr><th>年</th><th>管理本数</th><th>剪定費</th><th>強剪定費</th><th>伐採費</th><th>植栽費</th><th>年間合計</th></tr></thead>
+              <tbody id="annualRows"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="insight-panel">
+          <div class="insight-heading">
+            <div><h2>期間比較と損益分岐</h2><p>パターン1を基準に、先行費用が高い案の累計費用が初めて基準以下になる年を示します。</p></div>
+          </div>
+          <div class="scenario-table-wrap">
+            <table>
+              <thead><tr><th>比較パターン</th><th>初年度</th><th>5年累計</th><th>10年累計</th><th>期間累計</th><th>基準との差</th><th>損益分岐</th><th>期末本数</th></tr></thead>
               <tbody id="scenarioRows"></tbody>
             </table>
           </div>
@@ -163,7 +247,6 @@
       </section>
     </main>
     <div id="chartTooltip" class="chart-tooltip" role="status" aria-live="polite"></div>
-
     <script src="./app.js"></script>
   </body>
 </html>
